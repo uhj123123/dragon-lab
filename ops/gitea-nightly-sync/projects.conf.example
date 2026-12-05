@@ -1,0 +1,12 @@
+# One project per line, tab-separated.
+# Fields: repo_name  machine  kind  source_path  extra_excludes
+#   machine: mac | gpu
+#   kind:    git (source already has history) | snapshot (folder -> new commits here)
+# extra_excludes is a comma-separated list of extra path prefixes to skip.
+# Lines starting with # are comments.
+#
+# Paths below are placeholders. Point them at your own working folders.
+
+notes	mac	git	/path/to/notes	
+chat-server	mac	git	/path/to/chat-server	data,logs,.venv
+image-tools	gpu	snapshot	/path/to/image-tools	output,models,.venv

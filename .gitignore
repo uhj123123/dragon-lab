@@ -25,3 +25,12 @@ base/
 DONE.txt
 FAILED.txt
 train_started.txt
+
+# Local sync / job state (never commit)
+ops/gitea-nightly-sync/projects.conf
+ops/gitea-nightly-sync/sync.log
+ops/gitea-nightly-sync/worktrees/
+ops/gitea-nightly-sync/staging-remote/
+.last-signal-state
+started.txt
+job.log

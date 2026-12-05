@@ -2,7 +2,7 @@
 
 I'm a marine engineer. At sea I keep ship engines alive. On land I only started playing with AI in mid-November 2026 — about two weeks ago — and this is what I have built since: a personal lab that will eventually have to tolerate the same kind of isolation. A Mac Studio (M5 Max) runs local MLX models and a chat/tool server. An RTX 5080 laptop with 16 GB of VRAM trains Flux LoRAs overnight and drives ComfyUI. A self-hosted Gitea instance versions every change and syncs nightly. Grok Bot sits on top as the cloud orchestrator, reaching the machines over LAN and Tailscale — no public ports. When I sail again, the whole setup has to keep running unattended over Starlink. That is the stress test this lab is being built for.
 
-This repository is a sanitized showcase of that architecture, plus a practical patch that makes Flux LoRA training fit on a 16 GB card. It is not a dump of the private lab.
+This repository is a sanitized showcase of that architecture: the thin chat server, the nightly Gitea sync, the image workflows, the completion-signal pattern, and a practical patch that makes Flux LoRA training fit on a 16 GB card. It is not a dump of the private lab.
 
 ## Architecture
 
@@ -49,9 +49,24 @@ A longer, still-sanitized map lives in [docs/architecture.md](docs/architecture.
 - **Versioned everything.** Working folders stay the source of truth. Gitea is a mirror. Architecture notes and decisions are written down, not left in chat history.
 - **Completion-signal automation.** Long jobs are started and left alone. They write a clear done or failed signal (and, on success, drop the artifact where the next tool expects it) so a human or an orchestrator can check later — including over a shipboard link.
 
-## What's in this repo
+## Engineering style
+
+The pieces in this repo are simple on purpose. The style is closer to ship engineering than to a startup demo: small, explicit, and hard to misunderstand later.
+
+- **Minimal logic first.** Build the smallest thing that does the job. Don't add a framework until a real constraint appears.
+- **Completion signals, not polling.** A long job writes `DONE.txt` or `FAILED.txt` and then stops. The next check can be hours later, over a poor link.
+- **Everything is versioned.** Working folders are the source of truth; Gitea is a nightly mirror. Decisions are written down.
+- **LAN and Tailscale only.** No public ports. If it cannot be reached on the private network, it is not exposed.
+- **Manual start for non-critical services.** After a reboot, only Gitea and the nightly sync come up on their own. The chat server and image tools wait for a deliberate start.
+- **Cheapest check first.** A scheduled check looks at a signal or a timestamp before it opens a log, calls an API, or spends a turn. If nothing changed, it stays silent and exits.
+
+## Repo map
 
 - `docs/architecture.md` — sanitized system map: machines, data flow, git model, and what is intentionally left out.
+- `server/` — skeleton of the Mac-node chat/tool server: a thin HTTP front in front of a local MLX model server, bind addresses from the environment.
+- `ops/gitea-nightly-sync/` — nightly mirror of working folders into a self-hosted Gitea; one summary line, commit only on change, GPU node pulled read-only.
+- `comfyui/workflows/` — API-format image graphs for a fast path, a Flux path, and an optional PuLID reference path (placeholder image, no personal adapters).
+- `automation/completion-signal/` — `DONE.txt` / `FAILED.txt` for long jobs, plus a one-shot checker that stays silent when nothing changed.
 - `patches/ai-toolkit-lowvram/` — a small Ostris [ai-toolkit](https://github.com/ostris/ai-toolkit) patch, a generic training config, and a script that assembles a local Flux-compatible diffusers folder from weights you already have, so training does not depend on a gated download.
 
 ## Experiments and ideas
