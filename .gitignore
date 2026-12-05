@@ -1,0 +1,27 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local training artifacts (never commit weights or datasets)
+*.safetensors
+*.gguf
+*.pt
+*.bin
+*.ckpt
+.env
+*.log
+output/
+dataset/
+base/
+DONE.txt
+FAILED.txt
+train_started.txt

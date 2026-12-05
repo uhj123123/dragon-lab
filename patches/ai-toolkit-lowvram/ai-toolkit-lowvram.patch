@@ -1,0 +1,47 @@
+diff --git a/toolkit/dataloader_mixins.py b/toolkit/dataloader_mixins.py
+index dc0bdf5..2698df4 100644
+--- a/toolkit/dataloader_mixins.py
++++ b/toolkit/dataloader_mixins.py
+@@ -40,7 +40,7 @@ from torchvision.transforms import functional as TF
+ 
+ from toolkit.train_tools import get_torch_dtype
+ 
+-TEXT_EMBED_CACHE_BATCH = 16  # prompts per text-encoder forward when caching
++TEXT_EMBED_CACHE_BATCH = 1  # [lowvram patch] 16GB: encode one prompt at a time # prompts per text-encoder forward when caching
+ 
+ if TYPE_CHECKING:
+     from toolkit.data_loader import AiToolkitDataset
+diff --git a/toolkit/stable_diffusion_model.py b/toolkit/stable_diffusion_model.py
+index 29a7fc9..01da2c6 100644
+--- a/toolkit/stable_diffusion_model.py
++++ b/toolkit/stable_diffusion_model.py
+@@ -873,7 +873,8 @@ class StableDiffusion:
+                 self.print_and_status_update("Quantizing transformer")
+                 quantize(transformer, weights=quantization_type, **self.model_config.quantize_kwargs)
+                 freeze(transformer)
+-                transformer.to(self.device_torch)
++                if not self.low_vram:  # [lowvram patch] 16GB: keep the transformer on CPU while text embeddings are cached and T5 is moved out; accelerator moves it to GPU afterward
++                    transformer.to(self.device_torch)
+             else:
+                 transformer.to(self.device_torch, dtype=dtype)
+ 
+@@ -926,7 +927,8 @@ class StableDiffusion:
+             text_encoder = [pipe.text_encoder, pipe.text_encoder_2]
+             tokenizer = [pipe.tokenizer, pipe.tokenizer_2]
+ 
+-            pipe.transformer = pipe.transformer.to(self.device_torch)
++            if not self.low_vram:  # [lowvram patch]
++                pipe.transformer = pipe.transformer.to(self.device_torch)
+ 
+             flush()
+             text_encoder[0].to(self.device_torch)
+@@ -935,7 +937,8 @@ class StableDiffusion:
+             text_encoder[1].to(self.device_torch)
+             text_encoder[1].requires_grad_(False)
+             text_encoder[1].eval()
+-            pipe.transformer = pipe.transformer.to(self.device_torch)
++            if not self.low_vram:  # [lowvram patch]
++                pipe.transformer = pipe.transformer.to(self.device_torch)
+             flush()
+         elif self.model_config.is_lumina2:
+             self.print_and_status_update("Loading Lumina2 model")
