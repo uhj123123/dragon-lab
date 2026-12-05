@@ -87,4 +87,4 @@ Pieces are proven first on a single assistant — face consistency with a LoRA, 
 
 MIT. See [LICENSE](LICENSE).
 
-Not a veteran, just curious. Give me compute and I'll come up with more crazy ideas.
+Not a veteran, just curious. Give me more tokens and I'll burn them on even crazier ideas.
